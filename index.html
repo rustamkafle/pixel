@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pixel Art Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .mode-selection {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .mode-btn {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .mode-btn:hover {
+            background: #f0f4ff;
+        }
+        
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin-bottom: 15px;
+            resize: vertical;
+        }
+        
+        .dimension-inputs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .dimension-inputs input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        .palette {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .color-btn {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .color-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .color-btn.active {
+            border-color: #333;
+            border-width: 4px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        }
+        
+        #canvas {
+            border: 2px solid #333;
+            margin: 20px auto;
+            display: block;
+            cursor: crosshair;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin-right: 10px;
+        }
+        
+        .btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+        
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Pixel Art Tool</h1>
+        
+        <div class="mode-selection">
+            <button class="mode-btn active" onclick="switchMode('render')">Render Pixel Art</button>
+            <button class="mode-btn" onclick="switchMode('create')">Create Pixel Art</button>
+        </div>
+        
+        <!-- Render Mode -->
+        <div id="render-section" class="section active">
+            <h2 style="margin-bottom: 15px;">Paste Python List (BGR format)</h2>
+            <textarea id="input-list" placeholder="Paste your Python list here, e.g.:
+[
+  [[255,0,0], [0,255,0]],
+  [[0,255,0], [255,0,0]]
+]"></textarea>
+            <button class="btn" onclick="renderPixelArt()">Render</button>
+            <div id="render-error" class="error-message"></div>
+            <canvas id="render-canvas"></canvas>
+        </div>
+        
+        <!-- Create Mode -->
+        <div id="create-section" class="section">
+            <h2 style="margin-bottom: 15px;">Create New Pixel Art</h2>
+            
+            <div class="dimension-inputs">
+                <input type="number" id="width" placeholder="Width (pixels)" min="1" max="64" value="8">
+                <input type="number" id="height" placeholder="Height (pixels)" min="1" max="64" value="8">
+            </div>
+            
+            <button class="btn" onclick="createCanvas()">Create Canvas</button>
+            
+            <div id="canvas-container" style="display:none;">
+                <h3 style="margin: 20px 0 10px 0;">Color Palette</h3>
+                <div class="palette">
+                    <div class="color-btn active" style="background-color: rgb(0,0,0);" onclick="selectColor(0,0,0)" title="Black"></div>
+                    <div class="color-btn" style="background-color: rgb(255,255,255);" onclick="selectColor(255,255,255)" title="White"></div>
+                    <div class="color-btn" style="background-color: rgb(0,0,255);" onclick="selectColor(0,0,255)" title="Red (BGR)"></div>
+                    <div class="color-btn" style="background-color: rgb(0,255,0);" onclick="selectColor(0,255,0)" title="Green (BGR)"></div>
+                    <div class="color-btn" style="background-color: rgb(255,0,0);" onclick="selectColor(255,0,0)" title="Blue (BGR)"></div>
+                </div>
+                
+                <canvas id="canvas"></canvas>
+                
+                <div class="button-group">
+                    <button class="btn" onclick="copyToClipboard()">Copy Python List</button>
+                    <button class="btn btn-secondary" onclick="clearCanvas()">Clear Canvas</button>
+                </div>
+                
+                <div id="success-message" class="success-message">Copied to clipboard!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentColor = [0, 0, 0]; // BGR format
+        let pixelData = [];
+        let canvasWidth = 8;
+        let canvasHeight = 8;
+        let cellSize = 40;
+        
+        function switchMode(mode) {
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.section').forEach(section => section.classList.remove('active'));
+            
+            if (mode === 'render') {
+                document.querySelectorAll('.mode-btn')[0].classList.add('active');
+                document.getElementById('render-section').classList.add('active');
+            } else {
+                document.querySelectorAll('.mode-btn')[1].classList.add('active');
+                document.getElementById('create-section').classList.add('active');
+            }
+        }
+        
+        function selectColor(b, g, r) {
+            currentColor = [b, g, r];
+            document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+        
+        function createCanvas() {
+            canvasWidth = parseInt(document.getElementById('width').value) || 8;
+            canvasHeight = parseInt(document.getElementById('height').value) || 8;
+            
+            if (canvasWidth < 1 || canvasWidth > 64 || canvasHeight < 1 || canvasHeight > 64) {
+                alert('Please enter dimensions between 1 and 64');
+                return;
+            }
+            
+            // Initialize pixel data
+            pixelData = [];
+            for (let y = 0; y < canvasHeight; y++) {
+                const row = [];
+                for (let x = 0; x < canvasWidth; x++) {
+                    row.push([255, 255, 255]); // White background
+                }
+                pixelData.push(row);
+            }
+            
+            // Calculate cell size to fit nicely
+            const maxCanvasSize = 600;
+            cellSize = Math.floor(Math.min(maxCanvasSize / canvasWidth, maxCanvasSize / canvasHeight));
+            cellSize = Math.max(10, Math.min(cellSize, 60)); // Between 10 and 60 pixels
+            
+            const canvas = document.getElementById('canvas');
+            canvas.width = canvasWidth * cellSize;
+            canvas.height = canvasHeight * cellSize;
+            
+            document.getElementById('canvas-container').style.display = 'block';
+            drawCanvas();
+        }
+        
+        function drawCanvas() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            for (let y = 0; y < canvasHeight; y++) {
+                for (let x = 0; x < canvasWidth; x++) {
+                    const [b, g, r] = pixelData[y][x];
+                    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                    ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+                }
+            }
+            
+            // Draw grid
+            ctx.strokeStyle = '#ccc';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= canvasWidth; x++) {
+                ctx.beginPath();
+                ctx.moveTo(x * cellSize, 0);
+                ctx.lineTo(x * cellSize, canvasHeight * cellSize);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= canvasHeight; y++) {
+                ctx.beginPath();
+                ctx.moveTo(0, y * cellSize);
+                ctx.lineTo(canvasWidth * cellSize, y * cellSize);
+                ctx.stroke();
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('canvas');
+            
+            canvas.addEventListener('click', function(e) {
+                const rect = canvas.getBoundingClientRect();
+                const x = Math.floor((e.clientX - rect.left) / cellSize);
+                const y = Math.floor((e.clientY - rect.top) / cellSize);
+                
+                if (x >= 0 && x < canvasWidth && y >= 0 && y < canvasHeight) {
+                    pixelData[y][x] = [...currentColor];
+                    drawCanvas();
+                }
+            });
+            
+            // Paint on drag
+            let isPainting = false;
+            canvas.addEventListener('mousedown', () => isPainting = true);
+            canvas.addEventListener('mouseup', () => isPainting = false);
+            canvas.addEventListener('mouseleave', () => isPainting = false);
+            
+            canvas.addEventListener('mousemove', function(e) {
+                if (!isPainting) return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = Math.floor((e.clientX - rect.left) / cellSize);
+                const y = Math.floor((e.clientY - rect.top) / cellSize);
+                
+                if (x >= 0 && x < canvasWidth && y >= 0 && y < canvasHeight) {
+                    pixelData[y][x] = [...currentColor];
+                    drawCanvas();
+                }
+            });
+        });
+        
+        function clearCanvas() {
+            for (let y = 0; y < canvasHeight; y++) {
+                for (let x = 0; x < canvasWidth; x++) {
+                    pixelData[y][x] = [255, 255, 255];
+                }
+            }
+            drawCanvas();
+        }
+        
+        function copyToClipboard() {
+            const pythonList = JSON.stringify(pixelData, null, 2)
+                .replace(/"/g, '')
+                .replace(/\n/g, '\n');
+            
+            navigator.clipboard.writeText(pythonList).then(() => {
+                const msg = document.getElementById('success-message');
+                msg.style.display = 'block';
+                setTimeout(() => msg.style.display = 'none', 2000);
+            });
+        }
+        
+        function renderPixelArt() {
+            const input = document.getElementById('input-list').value.trim();
+            const errorDiv = document.getElementById('render-error');
+            errorDiv.style.display = 'none';
+            
+            try {
+                const data = JSON.parse(input);
+                
+                if (!Array.isArray(data) || data.length === 0) {
+                    throw new Error('Invalid format');
+                }
+                
+                const height = data.length;
+                const width = data[0].length;
+                
+                // Calculate display size
+                const maxSize = 600;
+                let displayCellSize = Math.floor(Math.min(maxSize / width, maxSize / height));
+                displayCellSize = Math.max(20, Math.min(displayCellSize, 80));
+                
+                const canvas = document.getElementById('render-canvas');
+                canvas.width = width * displayCellSize;
+                canvas.height = height * displayCellSize;
+                const ctx = canvas.getContext('2d');
+                
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const [b, g, r] = data[y][x];
+                        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                        ctx.fillRect(x * displayCellSize, y * displayCellSize, displayCellSize, displayCellSize);
+                    }
+                }
+                
+                // Draw grid for small images
+                if (width <= 16 && height <= 16) {
+                    ctx.strokeStyle = '#888';
+                    ctx.lineWidth = 1;
+                    for (let x = 0; x <= width; x++) {
+                        ctx.beginPath();
+                        ctx.moveTo(x * displayCellSize, 0);
+                        ctx.lineTo(x * displayCellSize, height * displayCellSize);
+                        ctx.stroke();
+                    }
+                    for (let y = 0; y <= height; y++) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, y * displayCellSize);
+                        ctx.lineTo(width * displayCellSize, y * displayCellSize);
+                        ctx.stroke();
+                    }
+                }
+                
+            } catch (e) {
+                errorDiv.textContent = 'Error: Invalid Python list format. Please check your input.';
+                errorDiv.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
